@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f3">
+    <title>Stock | Gestión Operativa</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Gestión Operativa, inicio">
+          <span class="brand-mark">G</span>
+          <span class="brand-copy">
+            <strong>gestión operativa</strong>
+            <small>CONTROL DE STOCK</small>
+          </span>
+        </a>
+
+        <div class="workspace-label">Haciendo Camino <span class="workspace-dot"></span></div>
+
+        <nav class="main-nav" aria-label="Navegación principal">
+          <p class="nav-caption">GESTIÓN</p>
+          <button class="nav-link active" type="button" data-view="dashboard" aria-label="Resumen">
+            <span class="nav-icon">◫</span><span class="nav-label">Resumen</span>
+          </button>
+          <button class="nav-link" type="button" data-view="inventory" aria-label="Inventario">
+            <span class="nav-icon">▦</span><span class="nav-label">Inventario</span>
+          </button>
+          <button class="nav-link" type="button" data-view="movements" aria-label="Movimientos">
+            <span class="nav-icon">⇄</span><span class="nav-label">Movimientos</span>
+          </button>
+          <button class="nav-link" type="button" data-view="locations" aria-label="Ubicaciones">
+            <span class="nav-icon">⌖</span><span class="nav-label">Ubicaciones</span>
+          </button>
+
+          <p class="nav-caption nav-caption-spaced">INFORMACIÓN</p>
+          <button class="nav-link" type="button" data-view="reports" aria-label="Reportes">
+            <span class="nav-icon">▤</span><span class="nav-label">Reportes</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="status-pip"></span>
+          <span>Guardado en este dispositivo</span>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">G</span><strong>Gestión Operativa</strong></div>
+          <div class="topbar-context"><span class="context-dot"></span> Operaciones <span class="context-divider">/</span> Stock</div>
+          <button class="button button-primary topbar-action" type="button" data-action="new-movement">
+            <span aria-hidden="true">＋</span> Registrar movimiento
+          </button>
+        </header>
+
+        <section id="app-content" class="page-content" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <div id="dialog-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
