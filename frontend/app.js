@@ -24,6 +24,7 @@ let activeView = "dashboard";
 let searchTerm = "";
 let inventoryFilter = "all";
 let movementFilter = "all";
+let selectedLocationId = "";
 let toastTimer;
 let state;
 let storageError = "";
@@ -363,17 +364,51 @@ function renderMovements() {
 }
 
 function renderLocations() {
+  if (selectedLocationId) return renderLocationDetail(selectedLocationId);
   const cards = state.locations.map(location => {
     const products = getLocationProductCount(location.id);
     return `<article class="location-card">
       <div class="location-top"><span class="location-symbol">${location.type === "Vehículo" ? "⌑" : location.type === "Oficina" ? "⌂" : location.type === "Taller" ? "⚒" : "▤"}</span><button class="row-action" type="button" data-action="edit-location" data-id="${escapeHtml(location.id)}" aria-label="Editar ${escapeHtml(location.name)}" title="Editar">✎</button></div>
-      <div class="location-code">CÓDIGO ${escapeHtml(location.code)}</div>
-      <h2 class="location-name">${escapeHtml(location.name)}</h2>
-      <div class="location-meta"><span>Artículos con stock</span><strong>${products}</strong></div>
+      <button class="location-open" type="button" data-action="view-location" data-id="${escapeHtml(location.id)}" aria-label="Ver artículos con stock en ${escapeHtml(location.name)}">
+        <span class="location-code">CÓDIGO ${escapeHtml(location.code)}</span>
+        <span class="location-name">${escapeHtml(location.name)}</span>
+        <span class="location-meta"><span>Artículos con stock</span><strong>${products}</strong></span>
+        <span class="location-open-hint">Ver artículos →</span>
+      </button>
     </article>`;
   }).join("");
   return `${pageHeading("locations", '<button class="button button-primary" type="button" data-action="new-location"><span aria-hidden="true">＋</span> Nueva ubicación</button>')}
     ${state.locations.length ? `<div class="location-grid">${cards}</div>` : emptyState("Sin ubicaciones", "Creá una ubicación antes de cargar el saldo inicial o registrar movimientos.", "new-location")}`;
+}
+
+function renderLocationDetail(locationId) {
+  const location = getLocation(locationId);
+  if (!location) {
+    selectedLocationId = "";
+    return renderLocations();
+  }
+  const products = state.products
+    .map(product => ({ product, quantity: getLocationStock(product.id, locationId) }))
+    .filter(entry => entry.quantity > 0)
+    .sort((a, b) => a.product.description.localeCompare(b.product.description, "es"));
+  const rows = products.map(({ product, quantity }) => `<tr>
+    <td><div class="table-primary">${escapeHtml(product.description)}</div><div class="table-secondary">${escapeHtml(product.code)}</div></td>
+    <td><span class="badge neutral">${escapeHtml(product.category)}</span></td>
+    <td>${escapeHtml(product.unit)}</td>
+    <td class="table-number">${formatNumber(quantity)}</td>
+  </tr>`).join("");
+  return `<div class="page-heading">
+      <div>
+        <p class="eyebrow">Ubicaciones</p>
+        <h1>${escapeHtml(location.name)}</h1>
+        <p class="page-subtitle">Artículos y cantidades disponibles en esta ubicación.</p>
+      </div>
+      <button class="button button-secondary" type="button" data-action="back-locations">← Todas las ubicaciones</button>
+    </div>
+    <section class="table-card">
+      ${products.length ? `<div class="table-wrap"><table><thead><tr><th>ARTÍCULO</th><th>CATEGORÍA</th><th>UNIDAD</th><th>CANTIDAD</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState("Sin artículos con stock", "Esta ubicación no tiene existencias disponibles.")}
+      <div class="table-footer"><span>${products.length} artículos con stock</span><span>Saldo actual calculado por movimientos</span></div>
+    </section>`;
 }
 
 function renderReports() {
@@ -646,6 +681,7 @@ document.addEventListener("click", event => {
   const viewButton = event.target.closest("[data-view]");
   if (viewButton) {
     activeView = viewButton.dataset.view;
+    selectedLocationId = "";
     searchTerm = "";
     render();
     return;
@@ -658,6 +694,15 @@ document.addEventListener("click", event => {
   if (action === "new-movement") openMovementDialog();
   if (action === "new-location") openLocationDialog();
   if (action === "edit-location") openLocationDialog(actionButton.dataset.id);
+  if (action === "view-location") {
+    selectedLocationId = actionButton.dataset.id;
+    activeView = "locations";
+    render();
+  }
+  if (action === "back-locations") {
+    selectedLocationId = "";
+    render();
+  }
   if (action === "close-dialog" && (event.target === actionButton || actionButton.classList.contains("dialog-close"))) closeDialog();
   if (action === "export-inventory") exportInventory();
   if (action === "export-movements") exportMovements();
