@@ -1,19 +1,25 @@
-# Categorías
+# Tipos de stock
 
-ACT = Activos propios
+TIN = Tintas
 
-STO = Mercadería para venta
+PAP = Papel
 
-CLI = Activos de clientes
+MAQ = Máquinas
 
-MCL = Mercadería de clientes
+## Datos específicos de papel
+
+- Gramaje: gramos por metro cuadrado (`g/m²`)
+- Metros: longitud del rollo (`m`)
+- Ancho: ancho del rollo (`cm`)
+
+Los tres datos son opcionales durante el MVP y pueden ajustarse después.
 
 # Objetivo
 
 Conocer:
 
 - Qué existe
-- Dónde está
-- De quién es
+- Qué tipo de stock es
+- Cuánto stock hay
 - En qué estado está
-- Qué ocurrió con cada elemento
+- Qué movimientos ocurrieron
