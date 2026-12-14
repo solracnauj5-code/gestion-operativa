@@ -27,11 +27,42 @@ function getProductStock(productId, sourceState = store.state) {
     if (movement.type === "Ingreso" || movement.type === "Devolución") {
       return total + movement.quantity;
     }
+
     if (movement.type === "Egreso" || movement.type === "Préstamo") {
       return total - movement.quantity;
     }
     return total;
   }, opening);
+}
+
+function getProductLotStock(productId, lot, sourceState = store.state) {
+  const opening = sourceState.openingBalances
+    .filter(balance => balance.productId === productId && balance.lot === lot)
+    .reduce((total, balance) => total + balance.quantity, 0);
+  return sourceState.movements.reduce((total, movement) => {
+    if (movement.productId !== productId || movement.lot !== lot) return total;
+    if (movement.type === "Ingreso" || movement.type === "Devolución") {
+      return total + movement.quantity;
+    }
+    if (movement.type === "Egreso" || movement.type === "Préstamo") {
+      return total - movement.quantity;
+    }
+    return total;
+  }, opening);
+}
+
+function getProductLots(productId, sourceState = store.state) {
+  const lots = new Set();
+  sourceState.openingBalances.forEach(balance => {
+    if (balance.productId === productId && balance.lot) lots.add(balance.lot);
+  });
+  sourceState.movements.forEach(movement => {
+    if (movement.productId === productId && movement.lot) lots.add(movement.lot);
+  });
+  return [...lots].map(lot => ({
+    lot,
+    quantity: getProductLotStock(productId, lot, sourceState)
+  }));
 }
 
 function getMovementBalances(sourceState = store.state) {
@@ -59,6 +90,8 @@ function getMovementBalances(sourceState = store.state) {
 export {
   getProduct,
   getProductStock,
+  getProductLotStock,
+  getProductLots,
   getMovementBalances,
   filterProductsByStockType,
   filterMovementsByStockType

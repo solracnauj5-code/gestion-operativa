@@ -5,6 +5,7 @@ import { store } from "../store.js";
 import {
   getProductStock,
   getMovementBalances,
+  getProductLotStock,
   filterProductsByStockType,
   filterMovementsByStockType
 } from "../stock.js";
@@ -28,6 +29,24 @@ const state = {
 
 test("calcula stock total sin ubicaciones", () => {
   assert.equal(getProductStock("p1", state), 12);
+});
+
+test("calcula stock separado por lote", () => {
+  const lotState = {
+    products: [{ id: "p1", category: "TIN", requiresLot: true }],
+    openingBalances: [
+      { productId: "p1", quantity: 5, lot: "LOTE-A" },
+      { productId: "p1", quantity: 3, lot: "LOTE-B" }
+    ],
+    movements: [
+      { id: "m1", productId: "p1", type: "Egreso", quantity: 2, lot: "LOTE-A" },
+      { id: "m2", productId: "p1", type: "Ingreso", quantity: 4, lot: "LOTE-A" }
+    ]
+  };
+
+  assert.equal(getProductLotStock("p1", "LOTE-A", lotState), 7);
+  assert.equal(getProductLotStock("p1", "LOTE-B", lotState), 3);
+  assert.equal(getProductStock("p1", lotState), 10);
 });
 
 test("calcula saldos históricos respetando fecha y orden", () => {

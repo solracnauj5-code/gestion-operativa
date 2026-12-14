@@ -22,6 +22,21 @@ function validateState(parsed) {
     !STOCK_TYPES.some(stockType => stockType.value === product.category))) {
     throw new Error("Los datos guardados contienen un tipo de stock no válido.");
   }
+  if (parsed.products.some(product =>
+    product.requiresLot !== undefined && typeof product.requiresLot !== "boolean")) {
+    throw new Error("Los datos guardados contienen una configuración de lote no válida.");
+  }
+  const productsById = new Map(parsed.products.map(product => [product.id, product]));
+  if (parsed.openingBalances.some(balance =>
+    productsById.get(balance.productId)?.requiresLot
+    && (typeof balance.lot !== "string" || !balance.lot.trim()))) {
+    throw new Error("Los datos guardados contienen un saldo sin número de lote.");
+  }
+  if (parsed.movements.some(movement =>
+    productsById.get(movement.productId)?.requiresLot
+    && (typeof movement.lot !== "string" || !movement.lot.trim()))) {
+    throw new Error("Los datos guardados contienen un movimiento sin número de lote.");
+  }
   if (parsed.products.some(product => product.category === "PAP" && product.paper
     && (typeof product.paper !== "object" || Array.isArray(product.paper)
       || !["gramaje", "metros", "ancho"].every(field => {
@@ -38,8 +53,13 @@ function normalizeState(parsed) {
   validateState(parsed);
   const balances = new Map();
   parsed.openingBalances.forEach(balance => {
-    const quantity = balances.get(balance.productId) || 0;
-    balances.set(balance.productId, quantity + balance.quantity);
+    const key = `${balance.productId}\u0000${balance.lot || ""}`;
+    const quantity = balances.get(key)?.quantity || 0;
+    balances.set(key, {
+      productId: balance.productId,
+      quantity: quantity + balance.quantity,
+      ...(balance.lot ? { lot: balance.lot } : {})
+    });
   });
   const movements = parsed.movements.map(movement => {
     const normalized = { ...movement };
@@ -50,8 +70,7 @@ function normalizeState(parsed) {
   });
   return {
     products: parsed.products.map(product => ({ ...product })),
-    openingBalances: [...balances.entries()].map(([productId, quantity]) =>
-      ({ productId, quantity })),
+    openingBalances: [...balances.values()],
     movements
   };
 }

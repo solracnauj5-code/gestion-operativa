@@ -42,6 +42,14 @@ test("validateState rechaza medidas de papel no válidas", () => {
   );
 });
 
+test("validateState acepta artículos de tinta que requieren lote", () => {
+  assert.doesNotThrow(() => validateState({
+    products: [{ id: "p1", category: "TIN", requiresLot: true }],
+    openingBalances: [{ productId: "p1", quantity: 5, lot: "LOTE-A" }],
+    movements: [{ id: "m1", productId: "p1", type: "Ingreso", quantity: 2, lot: "LOTE-A" }]
+  }));
+});
+
 test("normalizeState consolida ubicaciones antiguas en stock directo", () => {
   const normalized = normalizeState({
     products: [{ id: "p1", category: "TIN" }],

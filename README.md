@@ -15,6 +15,8 @@ El MVP disponible en `frontend/` permite:
   o movimientos a CSV.
 - Filtrar inventario y reportes por Tintas, Papel o Máquinas. Los CSV
   descargados respetan el filtro seleccionado en Reportes.
+- Registrar número de lote opcionalmente en artículos de tinta que lo
+  requieran; ingresos y salidas controlan el stock por lote.
 
 Todo el stock se administra en un único depósito. Las transferencias antiguas
 se conservan en el historial, pero ya no se pueden registrar.

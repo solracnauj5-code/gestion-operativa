@@ -310,6 +310,10 @@ tbody tr:hover { background: #fcfdfb; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 13px; }
 .paper-fields { grid-column: 1 / -1; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbf9; }
 .paper-fields.hidden { display: none; }
+.lot-fields.hidden, .initial-lot-field.hidden { display: none; }
+.checkbox-field { display: flex !important; align-items: center; gap: 8px; }
+.checkbox-field input { width: auto; min-height: auto; margin: 0; }
+.initial-lot-field { margin-top: 12px; }
 .field { min-width: 0; }
 .field.hidden { display: none; }
 .field.full { grid-column: 1 / -1; }

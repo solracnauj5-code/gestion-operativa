@@ -42,3 +42,28 @@ test("productFields incluye medidas métricas para papel", () => {
   assert.match(html, /value="100"/);
   assert.match(html, /value="150"/);
 });
+
+test("productFields permite marcar una tinta como requiere lote", () => {
+  const html = productFields({
+    code: "TIN-01",
+    category: "TIN",
+    requiresLot: true
+  });
+
+  assert.match(html, /name="requiresLot"/);
+  assert.match(html, /checked/);
+});
+
+test("movementFields muestra el lote solo para tintas que lo requieren", () => {
+  store.state = {
+    products: [
+      { id: "p1", code: "TIN-01", description: "Tinta con lote", category: "TIN", requiresLot: true },
+      { id: "p2", code: "TIN-02", description: "Tinta sin lote", category: "TIN", requiresLot: false }
+    ],
+    openingBalances: [],
+    movements: []
+  };
+
+  assert.match(movementFields("Ingreso", store.state.products[0]), /name="lot"/);
+  assert.doesNotMatch(movementFields("Ingreso", store.state.products[1]), /name="lot"/);
+});

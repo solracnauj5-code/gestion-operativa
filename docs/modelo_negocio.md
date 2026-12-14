@@ -6,6 +6,13 @@ PAP = Papel
 
 MAQ = Máquinas
 
+## Trazabilidad de lotes en tintas
+
+- Algunos artículos de tinta pueden marcarse como “requiere lote”.
+- Los ingresos y salidas de esos artículos deben indicar el número de lote.
+- El stock disponible se controla por artículo y por lote.
+- Los artículos de tinta que no requieren lote no muestran el campo.
+
 ## Datos específicos de papel
 
 - Gramaje: gramos por metro cuadrado (`g/m²`)

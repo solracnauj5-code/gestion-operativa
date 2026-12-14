@@ -70,6 +70,33 @@ class NormalizeStateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "formato esperado"):
             normalize_state(state)
 
+    def test_normalize_state_preserves_ink_lot_tracking(self):
+        state = {
+            "products": [{
+                "id": "p1",
+                "category": "TIN",
+                "requiresLot": True,
+            }],
+            "openingBalances": [{
+                "productId": "p1",
+                "quantity": 5,
+                "lot": "LOTE-A",
+            }],
+            "movements": [{
+                "id": "m1",
+                "productId": "p1",
+                "type": "Ingreso",
+                "quantity": 2,
+                "lot": "LOTE-A",
+            }],
+        }
+
+        normalized = normalize_state(state)
+
+        self.assertTrue(normalized["products"][0]["requiresLot"])
+        self.assertEqual(normalized["openingBalances"][0]["lot"], "LOTE-A")
+        self.assertEqual(normalized["movements"][0]["lot"], "LOTE-A")
+
 
 if __name__ == "__main__":
     unittest.main()

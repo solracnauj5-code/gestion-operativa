@@ -47,6 +47,12 @@ def initial_state() -> dict:
 
 
 def valid_state(value: object) -> bool:
+    products = value.get("products", []) if isinstance(value, dict) else []
+    products_by_id = {
+        product.get("id"): product
+        for product in products
+        if isinstance(product, dict)
+    }
     return (
         isinstance(value, dict)
         and isinstance(value.get("products"), list)
@@ -61,6 +67,32 @@ def valid_state(value: object) -> bool:
             )
             for product in value.get("products", [])
         )
+        and all(
+            isinstance(product, dict)
+            and (
+                "requiresLot" not in product
+                or isinstance(product.get("requiresLot"), bool)
+            )
+            for product in products
+        )
+        and all(
+            not products_by_id.get(balance.get("productId"), {}).get("requiresLot")
+            or (
+                isinstance(balance.get("lot"), str)
+                and bool(balance.get("lot").strip())
+            )
+            for balance in value.get("openingBalances", [])
+            if isinstance(balance, dict)
+        )
+        and all(
+            not products_by_id.get(movement.get("productId"), {}).get("requiresLot")
+            or (
+                isinstance(movement.get("lot"), str)
+                and bool(movement.get("lot").strip())
+            )
+            for movement in value.get("movements", [])
+            if isinstance(movement, dict)
+        )
     )
 
 
@@ -70,8 +102,15 @@ def normalize_state(value: dict) -> dict:
 
     balances = {}
     for balance in value["openingBalances"]:
-        product_id = balance["productId"]
-        balances[product_id] = balances.get(product_id, 0) + balance["quantity"]
+        key = (balance["productId"], balance.get("lot", ""))
+        current = balances.get(key, {
+            "productId": balance["productId"],
+            "quantity": 0,
+        })
+        current["quantity"] += balance["quantity"]
+        if balance.get("lot"):
+            current["lot"] = balance["lot"]
+        balances[key] = current
 
     movements = []
     for movement in value["movements"]:
@@ -83,10 +122,7 @@ def normalize_state(value: dict) -> dict:
 
     return {
         "products": copy.deepcopy(value["products"]),
-        "openingBalances": [
-            {"productId": product_id, "quantity": quantity}
-            for product_id, quantity in balances.items()
-        ],
+        "openingBalances": list(balances.values()),
         "movements": movements,
     }
 

@@ -6,6 +6,7 @@ import {
 import {
   getProduct,
   getProductStock,
+  getProductLots,
   getMovementBalances,
   filterProductsByStockType,
   filterMovementsByStockType
@@ -116,6 +117,7 @@ function paperSummary(product) {
   if (product.paper.gramaje !== null && product.paper.gramaje !== undefined) {
     measurements.push(`${formatNumber(product.paper.gramaje)} g/m²`);
   }
+
   if (product.paper.metros !== null && product.paper.metros !== undefined) {
     measurements.push(`${formatNumber(product.paper.metros)} m`);
   }
@@ -123,6 +125,14 @@ function paperSummary(product) {
     measurements.push(`${formatNumber(product.paper.ancho)} cm`);
   }
   return measurements.join(" · ") || "—";
+}
+
+function lotSummary(product) {
+  if (!product.requiresLot) return "—";
+  const lots = getProductLots(product.id);
+  return lots.length
+    ? lots.map(entry => `${escapeHtml(entry.lot)}: ${formatNumber(entry.quantity)}`).join(" · ")
+    : "—";
 }
 
 function renderInventory() {
@@ -142,6 +152,7 @@ function renderInventory() {
       <td><div class="table-primary">${escapeHtml(product.description)}</div><div class="table-secondary">${escapeHtml(product.code)}</div></td>
       <td><span class="badge neutral">${escapeHtml(categoryLabel(product.category))}</span></td>
       <td>${escapeHtml(paperSummary(product))}</td>
+      <td>${lotSummary(product)}</td>
       <td>${escapeHtml(product.unit)}</td>
       <td class="table-number">${formatNumber(product.initialQty)}</td>
       <td><span class="table-number">${formatNumber(stock)}</span></td>
@@ -163,7 +174,7 @@ function renderInventory() {
       </select></div>
     </div>
     <section class="table-card">
-      ${products.length ? `<div class="table-wrap"><table><thead><tr><th>ARTÍCULO</th><th>TIPO DE STOCK</th><th>MEDIDAS DE PAPEL</th><th>UNIDAD</th><th>INICIAL</th><th>ACTUAL</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState(store.state.products.length ? "No encontramos artículos" : "El inventario está vacío", store.state.products.length ? "Probá con otro código o cambiá los filtros." : "Agregá el primer artículo y registrá su stock inicial.", store.state.products.length ? "" : "new-product")}
+      ${products.length ? `<div class="table-wrap"><table><thead><tr><th>ARTÍCULO</th><th>TIPO DE STOCK</th><th>MEDIDAS DE PAPEL</th><th>LOTES</th><th>UNIDAD</th><th>INICIAL</th><th>ACTUAL</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState(store.state.products.length ? "No encontramos artículos" : "El inventario está vacío", store.state.products.length ? "Probá con otro código o cambiá los filtros." : "Agregá el primer artículo y registrá su stock inicial.", store.state.products.length ? "" : "new-product")}
       <div class="table-footer"><span>${products.length} de ${store.state.products.length} artículos</span><span>Saldo actual calculado por movimientos</span></div>
     </section>`;
 }
@@ -177,6 +188,7 @@ function renderMovements() {
       const product = getProduct(movement.productId);
       const matchesText = !query || [
         movement.reference, movement.note, movement.type,
+        movement.lot,
         product ? product.code : "", product ? product.description : ""
       ].some(value => String(value || "").toLocaleLowerCase("es").includes(query));
       return matchesText && (store.movementFilter === "all" || movement.type === store.movementFilter);
@@ -188,6 +200,7 @@ function renderMovements() {
       <td><span class="badge ${movement.type === "Egreso" ? "danger" : movement.type === "Transferencia" ? "warning" : ""}">${escapeHtml(movement.type)}</span></td>
       <td><div class="table-primary">${escapeHtml(product ? product.description : "Artículo eliminado")}</div><div class="table-secondary">${escapeHtml(product ? product.code : "")}</div></td>
       <td>${escapeHtml(movement.reference || "—")}</td>
+      <td>${escapeHtml(movement.lot || "—")}</td>
       <td class="table-number">${movement.type === "Ingreso" || movement.type === "Devolución" ? formatNumber(movement.quantity) : "—"}</td>
       <td class="table-number">${movement.type === "Egreso" || movement.type === "Préstamo" ? formatNumber(movement.quantity) : "—"}</td>
       <td class="table-number">${formatNumber(ledgerBalances.get(movement.id))} ${escapeHtml(product ? product.unit : "")}</td>
@@ -203,7 +216,7 @@ function renderMovements() {
       </select></div>
     </div>
     <section class="table-card">
-      ${movements.length ? `<div class="table-wrap"><table><thead><tr><th>FECHA</th><th>TIPO</th><th>ARTÍCULO</th><th>COMPROBANTE</th><th>INGRESO</th><th>SALIDA</th><th>SALDO</th><th>OBSERVACIONES</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState(store.state.movements.length ? "No hay resultados" : "Aún no hay movimientos", store.state.movements.length ? "Probá con otro término o tipo de movimiento." : "Registrá un ingreso, egreso, préstamo o devolución.", store.state.movements.length ? "" : "new-movement")}
+      ${movements.length ? `<div class="table-wrap"><table><thead><tr><th>FECHA</th><th>TIPO</th><th>ARTÍCULO</th><th>COMPROBANTE</th><th>LOTE</th><th>INGRESO</th><th>SALIDA</th><th>SALDO</th><th>OBSERVACIONES</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState(store.state.movements.length ? "No hay resultados" : "Aún no hay movimientos", store.state.movements.length ? "Probá con otro término o tipo de movimiento." : "Registrá un ingreso, egreso, préstamo o devolución.", store.state.movements.length ? "" : "new-movement")}
       <div class="table-footer"><span>${movements.length} movimientos</span><span>Saldo actualizado automáticamente</span></div>
     </section>`;
 }
@@ -238,10 +251,10 @@ function renderReports() {
     </div>
     <section class="table-card">
       <div class="panel-header"><div><h2>Existencias actuales</h2><p>El saldo combina stock inicial y movimientos registrados.</p></div></div>
-      ${filteredProducts.length ? `<div class="table-wrap"><table><thead><tr><th>ARTÍCULO</th><th>TIPO DE STOCK</th><th>MEDIDAS DE PAPEL</th><th>UNIDAD</th><th>INICIAL</th><th>ACTUAL</th></tr></thead><tbody>${filteredProducts.map(product => {
+      ${filteredProducts.length ? `<div class="table-wrap"><table><thead><tr><th>ARTÍCULO</th><th>TIPO DE STOCK</th><th>MEDIDAS DE PAPEL</th><th>LOTES</th><th>UNIDAD</th><th>INICIAL</th><th>ACTUAL</th></tr></thead><tbody>${filteredProducts.map(product => {
         const opening = store.state.openingBalances.filter(balance => balance.productId === product.id).reduce((sum, entry) => sum + entry.quantity, 0);
         const current = getProductStock(product.id);
-        return `<tr><td><div class="table-primary">${escapeHtml(product.description)}</div><div class="table-secondary">${escapeHtml(product.code)}</div></td><td><span class="badge neutral">${escapeHtml(categoryLabel(product.category))}</span></td><td>${escapeHtml(paperSummary(product))}</td><td>${escapeHtml(product.unit)}</td><td>${formatNumber(opening)}</td><td class="table-number">${formatNumber(current)}</td></tr>`;
+        return `<tr><td><div class="table-primary">${escapeHtml(product.description)}</div><div class="table-secondary">${escapeHtml(product.code)}</div></td><td><span class="badge neutral">${escapeHtml(categoryLabel(product.category))}</span></td><td>${escapeHtml(paperSummary(product))}</td><td>${lotSummary(product)}</td><td>${escapeHtml(product.unit)}</td><td>${formatNumber(opening)}</td><td class="table-number">${formatNumber(current)}</td></tr>`;
       }).join("")}</tbody></table></div>` : emptyState("Sin datos para mostrar", "Cargá artículos y sus saldos iniciales para consultar las existencias.")}
     </section>`;
 }
