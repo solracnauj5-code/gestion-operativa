@@ -97,6 +97,21 @@ class NormalizeStateTests(unittest.TestCase):
         self.assertEqual(normalized["openingBalances"][0]["lot"], "LOTE-A")
         self.assertEqual(normalized["movements"][0]["lot"], "LOTE-A")
 
+    def test_normalize_state_preserves_optional_ink_color(self):
+        state = {
+            "products": [{
+                "id": "p1",
+                "category": "TIN",
+                "color": "Magenta",
+            }],
+            "openingBalances": [],
+            "movements": [],
+        }
+
+        normalized = normalize_state(state)
+
+        self.assertEqual(normalized["products"][0]["color"], "Magenta")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,8 @@ export const store = {
   inventoryStockTypeFilter: "all",
   movementFilter: "all",
   reportStockTypeFilter: "all",
+  reportDateFrom: "",
+  reportDateTo: "",
   storageError: "",
   toastTimer: null,
   services: {}
@@ -25,6 +27,10 @@ function validateState(parsed) {
   if (parsed.products.some(product =>
     product.requiresLot !== undefined && typeof product.requiresLot !== "boolean")) {
     throw new Error("Los datos guardados contienen una configuración de lote no válida.");
+  }
+  if (parsed.products.some(product =>
+    product.color !== undefined && typeof product.color !== "string")) {
+    throw new Error("Los datos guardados contienen un color no válido.");
   }
   const productsById = new Map(parsed.products.map(product => [product.id, product]));
   if (parsed.openingBalances.some(balance =>

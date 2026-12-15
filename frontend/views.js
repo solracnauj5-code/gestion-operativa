@@ -9,7 +9,8 @@ import {
   getProductLots,
   getMovementBalances,
   filterProductsByStockType,
-  filterMovementsByStockType
+  filterMovementsByStockType,
+  filterMovementsByDateRange
 } from "./stock.js";
 
 const appContent = document.querySelector("#app-content");
@@ -226,28 +227,25 @@ function renderReports() {
     store.state.products,
     store.reportStockTypeFilter
   );
-  const filteredMovements = filterMovementsByStockType(
-    store.state.movements,
-    store.reportStockTypeFilter
+  const filteredMovements = filterMovementsByDateRange(
+    filterMovementsByStockType(
+      store.state.movements,
+      store.reportStockTypeFilter
+    ),
+    store.reportDateFrom,
+    store.reportDateTo
   );
-  const quantityByUnit = new Map();
-  filteredProducts.forEach(product => {
-    const current = quantityByUnit.get(product.unit) || 0;
-    quantityByUnit.set(product.unit, current + getProductStock(product.id));
-  });
-  const quantities = [...quantityByUnit.entries()].map(([unit, quantity]) => `${formatNumber(quantity)} ${unit}`).join(" · ") || "0";
   return `${pageHeading("reports")}
     <section class="report-intro">
       <div><h2>Datos listos para exportar</h2><p>Descargá el inventario actual o el historial de movimientos en formato CSV.</p></div>
       <div class="report-actions"><label class="report-filter"><span>Tipo de stock</span><select id="report-stock-type-filter" class="filter-select" aria-label="Filtrar reporte por tipo de stock">
         <option value="all" ${store.reportStockTypeFilter === "all" ? "selected" : ""}>Todos los tipos</option>
         ${STOCK_TYPES.map(stockType => `<option value="${stockType.value}" ${store.reportStockTypeFilter === stockType.value ? "selected" : ""}>${stockType.label}</option>`).join("")}
-      </select></label><button class="button button-secondary" type="button" data-action="export-inventory">↓ Inventario CSV</button><button class="button button-secondary" type="button" data-action="export-movements">↓ Movimientos CSV</button></div>
+      </select></label><label class="report-filter"><span>Desde</span><input id="report-date-from" class="filter-select" type="date" value="${store.reportDateFrom}" aria-label="Fecha desde"></label><label class="report-filter"><span>Hasta</span><input id="report-date-to" class="filter-select" type="date" value="${store.reportDateTo}" aria-label="Fecha hasta"></label><button class="button button-secondary" type="button" data-action="export-inventory">↓ Inventario CSV</button><button class="button button-secondary" type="button" data-action="export-movements">↓ Movimientos CSV</button></div>
     </section>
     <div class="report-summary">
       <div class="report-stat"><span>Artículos en catálogo</span><strong>${filteredProducts.length}</strong></div>
       <div class="report-stat"><span>Movimientos registrados</span><strong>${filteredMovements.length}</strong></div>
-      <div class="report-stat"><span>Cantidades por unidad</span><strong>${escapeHtml(quantities)}</strong></div>
     </div>
     <section class="table-card">
       <div class="panel-header"><div><h2>Existencias actuales</h2><p>El saldo combina stock inicial y movimientos registrados.</p></div></div>

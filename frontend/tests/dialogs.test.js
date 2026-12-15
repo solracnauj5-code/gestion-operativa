@@ -54,6 +54,18 @@ test("productFields permite marcar una tinta como requiere lote", () => {
   assert.match(html, /checked/);
 });
 
+test("productFields incluye color opcional para tintas", () => {
+  const html = productFields({
+    code: "TIN-01",
+    category: "TIN",
+    color: "Magenta"
+  });
+
+  assert.match(html, /name="color"/);
+  assert.match(html, /value="Magenta"/);
+  assert.doesNotMatch(html, /name="color" required/);
+});
+
 test("movementFields muestra el lote solo para tintas que lo requieren", () => {
   store.state = {
     products: [

@@ -10,7 +10,8 @@ import {
   getProductLots,
   getMovementBalances,
   filterProductsByStockType,
-  filterMovementsByStockType
+  filterMovementsByStockType,
+  filterMovementsByDateRange
 } from "./stock.js";
 import { render } from "./views.js";
 
@@ -50,6 +51,7 @@ function paperFields(product = null) {
 function lotFields(product = null) {
   const isNew = !product;
   return `<div class="field full lot-fields" data-lot-fields>
+    <div class="field"><label for="product-color">Color</label><input id="product-color" name="color" maxlength="60" value="${escapeHtml(product?.color || "")}" placeholder="Ej. Magenta"></div>
     <label class="checkbox-field"><input type="checkbox" name="requiresLot" ${product?.requiresLot ? "checked" : ""}> Requiere número de lote</label>
     ${isNew ? `<div class="field initial-lot-field" data-initial-lot-field><label for="initial-lot">Lote del stock inicial</label><input id="initial-lot" name="initialLot" maxlength="100" value="" placeholder="Número de lote"></div>` : ""}
     </div>`;
@@ -93,6 +95,7 @@ export function openProductDialog(productId = "") {
     const description = String(data.get("description") || "").trim();
     const unit = String(data.get("unit") || "").trim();
     const category = String(data.get("category") || "");
+    const color = category === "TIN" ? String(data.get("color") || "").trim() : "";
     const paperGramaje = parseOptionalNumber(data.get("paperGramaje"));
     const paperMeters = parseOptionalNumber(data.get("paperMeters"));
     const paperWidth = parseOptionalNumber(data.get("paperWidth"));
@@ -125,6 +128,7 @@ export function openProductDialog(productId = "") {
         id: makeId(), code, description, unit, category, initialQty,
         requiresLot,
         observations: String(data.get("observations") || "").trim(),
+        ...(color ? { color } : {}),
         ...(paper ? { paper } : {})
       };
       next.products.push(newProduct);
@@ -143,6 +147,8 @@ export function openProductDialog(productId = "") {
       changed.category = category;
       changed.requiresLot = requiresLot;
       changed.observations = String(data.get("observations") || "").trim();
+      if (color) changed.color = color;
+      else delete changed.color;
       if (paper) changed.paper = paper;
       else delete changed.paper;
     }
@@ -258,9 +264,13 @@ function exportInventory() {
 
 function exportMovements() {
   const ledgerBalances = getMovementBalances();
-  const movements = filterMovementsByStockType(
-    store.state.movements,
-    store.reportStockTypeFilter
+  const movements = filterMovementsByDateRange(
+    filterMovementsByStockType(
+      store.state.movements,
+      store.reportStockTypeFilter
+    ),
+    store.reportDateFrom,
+    store.reportDateTo
   );
   const rows = [...movements].sort((a, b) => a.date.localeCompare(b.date)).map(movement => {
     const product = getProduct(movement.productId);

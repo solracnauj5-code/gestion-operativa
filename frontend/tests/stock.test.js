@@ -7,7 +7,8 @@ import {
   getMovementBalances,
   getProductLotStock,
   filterProductsByStockType,
-  filterMovementsByStockType
+  filterMovementsByStockType,
+  filterMovementsByDateRange
 } from "../stock.js";
 
 const state = {
@@ -76,6 +77,20 @@ test("filtra productos y movimientos por tipo de stock", () => {
   assert.deepEqual(
     filterMovementsByStockType(movements, "PAP", sourceState).map(movement => movement.id),
     ["m2"]
+  );
+});
+
+test("filtra movimientos por rango de fechas inclusivo", () => {
+  const movements = [
+    { id: "m1", date: "2026-01-01" },
+    { id: "m2", date: "2026-01-02" },
+    { id: "m3", date: "2026-01-03" },
+    { id: "m4", date: "2026-01-04" }
+  ];
+
+  assert.deepEqual(
+    filterMovementsByDateRange(movements, "2026-01-02", "2026-01-03").map(entry => entry.id),
+    ["m2", "m3"]
   );
 });
 

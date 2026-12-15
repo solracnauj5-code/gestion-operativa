@@ -108,3 +108,22 @@ test("reportes filtra por tipo de stock", () => {
   assert.match(appContent.innerHTML, /Papel/);
   assert.doesNotMatch(appContent.innerHTML, /table-primary">Tinta</);
 });
+
+test("reportes ofrece rango de fechas y no muestra cantidades por unidad", () => {
+  store.state = {
+    products: [],
+    openingBalances: [],
+    movements: []
+  };
+  store.activeView = "reports";
+  store.reportStockTypeFilter = "all";
+  store.reportDateFrom = "2026-01-01";
+  store.reportDateTo = "2026-01-31";
+  store.storageError = "";
+
+  render();
+
+  assert.match(appContent.innerHTML, /id="report-date-from"/);
+  assert.match(appContent.innerHTML, /id="report-date-to"/);
+  assert.doesNotMatch(appContent.innerHTML, /Cantidades por unidad/);
+});

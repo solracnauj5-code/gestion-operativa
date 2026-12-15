@@ -295,7 +295,7 @@ tbody tr:hover { background: #fcfdfb; }
 .report-actions { display: flex; gap: 8px; }
 .report-filter { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 700; }
 .report-filter .filter-select { min-width: 128px; }
-.report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.report-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .report-stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
 .report-stat span { display: block; color: var(--muted); font-size: 10px; }
 .report-stat strong { display: block; margin-top: 7px; font: 700 19px "Segoe UI", Arial, sans-serif; }

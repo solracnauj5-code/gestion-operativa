@@ -58,6 +58,14 @@ document.addEventListener("change", event => {
     store.reportStockTypeFilter = event.target.value;
     render();
   }
+  if (event.target.id === "report-date-from") {
+    store.reportDateFrom = event.target.value;
+    render();
+  }
+  if (event.target.id === "report-date-to") {
+    store.reportDateTo = event.target.value;
+    render();
+  }
 });
 
 document.addEventListener("keydown", event => {

@@ -18,6 +18,13 @@ function filterMovementsByStockType(movements, stockType = "all", sourceState = 
   });
 }
 
+function filterMovementsByDateRange(movements, fromDate = "", toDate = "") {
+  return movements.filter(movement =>
+    (!fromDate || movement.date >= fromDate)
+    && (!toDate || movement.date <= toDate)
+  );
+}
+
 function getProductStock(productId, sourceState = store.state) {
   const opening = sourceState.openingBalances
     .filter(balance => balance.productId === productId)
@@ -94,5 +101,6 @@ export {
   getProductLots,
   getMovementBalances,
   filterProductsByStockType,
-  filterMovementsByStockType
+  filterMovementsByStockType,
+  filterMovementsByDateRange
 };

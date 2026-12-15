@@ -73,6 +73,10 @@ def valid_state(value: object) -> bool:
                 "requiresLot" not in product
                 or isinstance(product.get("requiresLot"), bool)
             )
+            and (
+                "color" not in product
+                or isinstance(product.get("color"), str)
+            )
             for product in products
         )
         and all(
