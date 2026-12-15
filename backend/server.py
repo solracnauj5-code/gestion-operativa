@@ -1,14 +1,18 @@
-"""Servidor local de Gestion Operativa con persistencia SQLite."""
+"""Servidor de Gestion Operativa con persistencia SQLite o PostgreSQL."""
 
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import os
 import sqlite3
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import psycopg
+from flask import Flask, jsonify, request, send_from_directory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +20,15 @@ FRONTEND_DIR = ROOT / "frontend"
 DATABASE_DIR = ROOT / "database"
 DATABASE_PATH = DATABASE_DIR / "gestion_operativa.db"
 STOCK_TYPES = {"TIN", "PAP", "MAQ"}
+
+
+def database_url() -> str:
+    return (
+        os.environ.get("DATABASE_URL")
+        or os.environ.get("POSTGRES_URL")
+        or os.environ.get("POSTGRES_PRISMA_URL")
+        or ""
+    )
 
 
 def valid_paper(value: object) -> bool:
@@ -132,6 +145,10 @@ def normalize_state(value: dict) -> dict:
 
 
 def initialize_database() -> None:
+    if database_url():
+        initialize_postgres_database()
+        return
+
     DATABASE_DIR.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.execute(
@@ -152,7 +169,34 @@ def initialize_database() -> None:
             )
 
 
+def initialize_postgres_database() -> None:
+    with psycopg.connect(database_url()) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS app_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                data JSONB NOT NULL
+            )
+            """
+        )
+        existing = connection.execute(
+            "SELECT data FROM app_state WHERE id = 1"
+        ).fetchone()
+        if existing is None:
+            connection.execute(
+                """
+                INSERT INTO app_state (id, data)
+                VALUES (1, %s::jsonb)
+                ON CONFLICT (id) DO NOTHING
+                """,
+                (json.dumps(initial_state(), ensure_ascii=False),),
+            )
+
+
 def load_state() -> dict:
+    if database_url():
+        return load_postgres_state()
+
     with sqlite3.connect(DATABASE_PATH) as connection:
         row = connection.execute(
             "SELECT data FROM app_state WHERE id = 1"
@@ -168,8 +212,32 @@ def load_state() -> dict:
     return normalized
 
 
+def load_postgres_state() -> dict:
+    with psycopg.connect(database_url()) as connection:
+        row = connection.execute(
+            "SELECT data FROM app_state WHERE id = 1"
+        ).fetchone()
+    if row is None:
+        raise RuntimeError("No se encontró el estado persistido.")
+    value = row[0] if isinstance(row[0], dict) else json.loads(row[0])
+    if not valid_state(value):
+        raise RuntimeError("El estado persistido no tiene el formato esperado.")
+    normalized = normalize_state(value)
+    if normalized != value:
+        save_state(normalized)
+    return normalized
+
+
 def save_state(value: dict) -> None:
     normalized = normalize_state(value)
+    if database_url():
+        with psycopg.connect(database_url()) as connection:
+            connection.execute(
+                "UPDATE app_state SET data = %s::jsonb WHERE id = 1",
+                (json.dumps(normalized, ensure_ascii=False, separators=(",", ":")),),
+            )
+        return
+
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.execute(
             "UPDATE app_state SET data = ? WHERE id = 1",
@@ -185,7 +253,7 @@ class GestionOperativaHandler(SimpleHTTPRequestHandler):
         if urlsplit(self.path).path == "/api/state":
             try:
                 self.send_json(200, load_state())
-            except (json.JSONDecodeError, RuntimeError, sqlite3.Error) as error:
+            except (json.JSONDecodeError, RuntimeError, sqlite3.Error, psycopg.Error) as error:
                 self.send_json(500, {"error": str(error)})
             return
         super().do_GET()
@@ -199,7 +267,7 @@ class GestionOperativaHandler(SimpleHTTPRequestHandler):
             value = json.loads(self.rfile.read(length))
             save_state(value)
             self.send_json(200, load_state())
-        except (ValueError, json.JSONDecodeError, RuntimeError, sqlite3.Error) as error:
+        except (ValueError, json.JSONDecodeError, RuntimeError, sqlite3.Error, psycopg.Error) as error:
             self.send_json(400, {"error": str(error)})
 
     def send_json(self, status: int, value: object) -> None:
@@ -213,6 +281,45 @@ class GestionOperativaHandler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+
+app = Flask(__name__)
+
+
+@app.before_request
+def ensure_database() -> None:
+    if request.path == "/api/state":
+        initialize_database()
+
+
+@app.get("/api/state")
+def get_api_state():
+    try:
+        return jsonify(load_state())
+    except (json.JSONDecodeError, RuntimeError, ValueError, sqlite3.Error, psycopg.Error) as error:
+        return jsonify({"error": str(error)}), 500
+
+
+@app.put("/api/state")
+def put_api_state():
+    try:
+        value = request.get_json(silent=True)
+        if value is None:
+            raise ValueError("El cuerpo de la solicitud debe ser JSON.")
+        save_state(value)
+        return jsonify(load_state())
+    except (json.JSONDecodeError, RuntimeError, ValueError, sqlite3.Error, psycopg.Error) as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@app.get("/")
+def frontend_index():
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
+@app.get("/<path:path>")
+def frontend_file(path: str):
+    return send_from_directory(FRONTEND_DIR, path)
 
 
 def main() -> None:

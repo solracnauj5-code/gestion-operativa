@@ -24,6 +24,30 @@ se conservan en el historial, pero ya no se pueden registrar.
 Los datos se guardan en una base SQLite local. Esta versión no sincroniza
 información entre dispositivos ni tiene usuarios autenticados.
 
+### Desplegar en Vercel
+
+La aplicación se puede desplegar como una función Flask de Vercel. El frontend
+se sirve desde `frontend/` y la API continúa usando `/api/state`.
+
+1. Creá una base PostgreSQL externa, por ejemplo con Neon.
+2. Configurá `DATABASE_URL` en las variables de entorno de Vercel.
+3. Instalá la CLI de Vercel y desplegá desde la raíz:
+
+```powershell
+npx vercel
+```
+
+Para migrar los datos locales actuales:
+
+```powershell
+$env:DATABASE_URL = "postgresql://usuario:contraseña@host/base"
+python scripts/migrate_sqlite_to_postgres.py
+```
+
+El archivo `database/gestion_operativa.db` no se sube a Git. En Vercel,
+`DATABASE_URL` debe apuntar a PostgreSQL; SQLite solo se usa para ejecución
+local.
+
 ### Ejecutar localmente
 
 Con Python instalado, desde la raíz del proyecto ejecutar:
