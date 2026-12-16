@@ -101,6 +101,7 @@ export function openProductDialog(productId = "") {
     const paperWidth = parseOptionalNumber(data.get("paperWidth"));
     const requiresLot = category === "TIN" && data.get("requiresLot") === "on";
     const initialLot = String(data.get("initialLot") || "").trim();
+    const initialQty = Number(data.get("initialQty") || 0);
     const duplicate = store.state.products.some(entry => entry.code.toLocaleLowerCase("es") === code.toLocaleLowerCase("es") && entry.id !== productId);
     if (duplicate) return showFormError(form, "Ya existe un artículo con ese código.");
     if (!STOCK_TYPES.some(entry => entry.value === category)) return showFormError(form, "Seleccioná un tipo de stock válido.");
@@ -122,7 +123,6 @@ export function openProductDialog(productId = "") {
       : undefined;
     const next = JSON.parse(JSON.stringify(store.state));
     if (isNew) {
-      const initialQty = Number(data.get("initialQty") || 0);
       if (!Number.isFinite(initialQty) || initialQty < 0) return showFormError(form, "El stock inicial debe ser un número igual o mayor que cero.");
       const newProduct = {
         id: makeId(), code, description, unit, category, initialQty,
